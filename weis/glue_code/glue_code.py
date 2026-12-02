@@ -1278,15 +1278,9 @@ class WindPark(om.Group):
                     self.connect('blade.interp_airfoils.r_thick_interp',    'sonata.r_thick')
                     # self.connect('airfoils.name',                           'sonata.airfoils_name')
                     self.connect('blade.opt_var.af_position',               'sonata.airfoils_position')
-                    spars_tereinf = modeling_options["WISDEM"]["RotorSE"]["spars_tereinf"]
-                    self.connect("blade.opt_var.s_opt_layer_%d"%spars_tereinf[0], "sonata.s_opt_spar_cap_ss")
-                    self.connect("blade.opt_var.s_opt_layer_%d"%spars_tereinf[1], "sonata.s_opt_spar_cap_ps")
-                    self.connect('blade.opt_var.layer_%d_opt'%spars_tereinf[0],   'sonata.spar_cap_ss_opt')
-                    self.connect('blade.opt_var.layer_%d_opt'%spars_tereinf[1],   'sonata.spar_cap_ps_opt')
-                    self.connect("blade.opt_var.s_opt_layer_%d"%spars_tereinf[2], "sonata.s_opt_te_ss")
-                    self.connect("blade.opt_var.s_opt_layer_%d"%spars_tereinf[3], "sonata.s_opt_te_ps")
-                    self.connect('blade.opt_var.layer_%d_opt'%spars_tereinf[2],   'sonata.te_ss_opt')
-                    self.connect('blade.opt_var.layer_%d_opt'%spars_tereinf[3],   'sonata.te_ps_opt')
+                    self.connect('blade.ps.layer_thickness_param',                 'sonata.layer_thickness')
+                    self.connect('blade.internal_structure_2d_fem.layer_start_nd', 'sonata.layer_start_nd')
+                    self.connect('blade.internal_structure_2d_fem.layer_end_nd',   'sonata.layer_end_nd')
                     
                     # self.connect('blade.internal_structure_2d_fem.web_offset_y_pa',     'sonata.2d_fem_web_offset_y_pa')
                     # self.connect('blade.internal_structure_2d_fem.web_start_nd',        'sonata.2d_fem_web_start_nd')

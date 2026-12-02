@@ -1,5 +1,6 @@
 
 import os
+import copy
 import numpy as np
 from openmdao.api import ExplicitComponent
 from SONATA.classBlade import Blade
@@ -28,11 +29,7 @@ class SONATA_WEIS(ExplicitComponent):
         n_span = modeling_options['WISDEM']['RotorSE']['n_span']
         n_af = modeling_options["WISDEM"]["RotorSE"]["n_af"]
         n_af_span = modeling_options["WISDEM"]["RotorSE"]["n_af_span"]
-
-        n_opt_spar_cap_ss = self.get_n_opt(analysis_options, modeling_options, 'spar_cap_ss')
-        n_opt_spar_cap_ps = self.get_n_opt(analysis_options, modeling_options, 'spar_cap_ps')
-        n_opt_te_ss = self.get_n_opt(analysis_options, modeling_options, 'te_reinforcement_ss')
-        n_opt_te_ps = self.get_n_opt(analysis_options, modeling_options, 'te_reinforcement_ps')
+        n_layers = modeling_options["WISDEM"]["RotorSE"]["n_layers"]
 
         # Blade Aero Definition Inputs
         self.add_input('grid',                  val=np.zeros(n_span),                       desc='non-dimensional grdi along the span of the blade')
@@ -44,50 +41,11 @@ class SONATA_WEIS(ExplicitComponent):
         
         # self.add_discrete_input("airfoils_name", val=n_af * [""], desc="1D array of names of airfoils.")
         self.add_input("airfoils_position",     val=np.zeros(n_af_span), desc="1D array of the non dimensional positions of the airfoils af_used defined along blade span.")
-        self.add_input(
-            "s_opt_spar_cap_ss",
-            val=np.zeros(n_opt_spar_cap_ss),
-            desc="1D array of the non-dimensional spanwise grid defined along blade axis to optimize the blade spar cap suction side",
-        )
-        self.add_input(
-            "s_opt_spar_cap_ps",
-            val=np.zeros(n_opt_spar_cap_ps),
-            desc="1D array of the non-dimensional spanwise grid defined along blade axis to optimize the blade spar cap pressure side",
-        )
-        self.add_input(
-            "s_opt_te_ss",
-            val=np.zeros(n_opt_te_ss),
-            desc="1D array of the non-dimensional spanwise grid defined along blade axis to optimize the blade trailing edge suction side",
-        )
-        self.add_input(
-            "s_opt_te_ps",
-            val=np.zeros(n_opt_te_ps),
-            desc="1D array of the non-dimensional spanwise grid defined along blade axis to optimize the blade trailing edge pressure side",
-        )
-        self.add_input(
-            "spar_cap_ps_opt",
-            val=np.zeros(n_opt_spar_cap_ps),
-            units="m",
-            desc="1D array of the optimized blade spar cap thickness on the pressure side along the blade span",
-        )
-        self.add_input(
-            "spar_cap_ss_opt",
-            val=np.zeros(n_opt_spar_cap_ss),
-            units="m",
-            desc="1D array of the optimized blade spar cap thickness on the suction side along the blade span",
-        )
-        self.add_input(
-            "te_ss_opt",
-            val=np.zeros(n_opt_te_ss),
-            units="m",
-            desc="1D array of the optimized blade trailing edge thickness on the pressure side along the blade span",
-        )
-        self.add_input(
-            "te_ps_opt",
-            val=np.zeros(n_opt_te_ps),
-            units="m",
-            desc="1D array of the optimized blade trailing edge thickness on the suction side along the blade span",
-        )
+        # Blade structure as resolved by WISDEM (layer arcs computed from width/fixed/midpoint definitions,
+        # thicknesses including any structural design variable changes)
+        self.add_input("layer_thickness",       val=np.zeros((n_layers, n_span)), units="m", desc="2D array of the thickness of the layers of the blade structure. The first dimension represents each layer, the second dimension represents each entry along blade span.")
+        self.add_input("layer_start_nd",        val=np.zeros((n_layers, n_span)), desc="2D array of the non-dimensional start point defined along the outer profile of a layer. The first dimension represents each layer, the second dimension represents each entry along blade span.")
+        self.add_input("layer_end_nd",          val=np.zeros((n_layers, n_span)), desc="2D array of the non-dimensional end point defined along the outer profile of a layer. The first dimension represents each layer, the second dimension represents each entry along blade span.")
 
     def compute(self, inputs, outputs):
 
@@ -105,21 +63,16 @@ class SONATA_WEIS(ExplicitComponent):
 
         # Mimic windIO yaml dict which is used as a Sonata input with WEIS data
         wt_init = self.options["wt_init"]
-        fem_dict = {'internal_structure_2d_fem': wt_init['components']['blade']['internal_structure_2d_fem']}
+        fem_dict = {'internal_structure_2d_fem': copy.deepcopy(wt_init['components']['blade']['internal_structure_2d_fem'])}
 
-        for i in range(modeling_options["WISDEM"]["RotorSE"]["n_layers"]):
-            if "Spar_Cap_SS".lower() in fem_dict['internal_structure_2d_fem']['layers'][i]['name'].lower():
-                fem_dict['internal_structure_2d_fem']['layers'][i]["thickness"]["grid"] = inputs["s_opt_spar_cap_ss"]
-                fem_dict['internal_structure_2d_fem']['layers'][i]["thickness"]["values"] = inputs["spar_cap_ss_opt"]
-            if "Spar_Cap_PS".lower() in fem_dict['internal_structure_2d_fem']['layers'][i]['name'].lower():
-                fem_dict['internal_structure_2d_fem']['layers'][i]["thickness"]["grid"] = inputs["s_opt_spar_cap_ps"]
-                fem_dict['internal_structure_2d_fem']['layers'][i]["thickness"]["values"] = inputs["spar_cap_ps_opt"]
-            if "TE_reinforcement_SS".lower() in fem_dict['internal_structure_2d_fem']['layers'][i]['name'].lower():
-                fem_dict['internal_structure_2d_fem']['layers'][i]["thickness"]["grid"] = inputs["s_opt_te_ss"]
-                fem_dict['internal_structure_2d_fem']['layers'][i]["thickness"]["values"] = inputs["te_ss_opt"]
-            if "TE_reinforcement_PS".lower() in fem_dict['internal_structure_2d_fem']['layers'][i]['name'].lower():
-                fem_dict['internal_structure_2d_fem']['layers'][i]["thickness"]["grid"] = inputs["s_opt_te_ps"]
-                fem_dict['internal_structure_2d_fem']['layers'][i]["thickness"]["values"] = inputs["te_ps_opt"]
+        # Overwrite the layers with the structure resolved by WISDEM. SONATA needs explicit start_nd_arc/end_nd_arc,
+        # which windIO layers defined via width/fixed/midpoint_nd_arc do not provide in the yaml.
+        grid = inputs["grid"].tolist()
+        for i, layer in enumerate(fem_dict['internal_structure_2d_fem']['layers']):
+            layer["thickness"] = {"grid": grid, "values": inputs["layer_thickness"][i, :].tolist()}
+            if 'web' not in layer:
+                layer["start_nd_arc"] = {"grid": grid, "values": inputs["layer_start_nd"][i, :].tolist()}
+                layer["end_nd_arc"] = {"grid": grid, "values": inputs["layer_end_nd"][i, :].tolist()}
 
         twist_in_rad = np.deg2rad(inputs["twist"])
 
@@ -240,8 +193,3 @@ class SONATA_WEIS(ExplicitComponent):
         #     job.blade_post_3dtopo(flag_wf=flags_dict['flag_wf'], flag_lft=flags_dict['flag_lft'], flag_topo=flags_dict['flag_topo'])
 
         self.qb_inumber += 1
-    def get_n_opt(self, analysis_options, modeling_options, layer_name):
-        return next(
-            (layer['n_opt'] for layer in analysis_options['design_variables']['blade']['structure'] if layer['layer_name'].lower() == layer_name), 
-            modeling_options['WISDEM']['RotorSE']['n_span']
-        )
