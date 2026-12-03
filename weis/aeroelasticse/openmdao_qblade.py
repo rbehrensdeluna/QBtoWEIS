@@ -229,6 +229,13 @@ class QBLADELoadCases(ExplicitComponent):
             self.add_input('platform_total_center_of_mass', val=np.zeros(3),    units='m')
             self.add_input('platform_I_total',              val=np.zeros(6),    units='kg*m**2')
             self.add_input('platform_displacement',         val=1.0,            units='m**3', desc='Volumetric platform displacement')
+            # only connected if qblade_configuration: export_variable_ballast = False
+            self.add_input('platform_hull_mass',            val=0.0,            units='kg', desc='Hull + transition piece mass, without ballast')
+            self.add_input('platform_ballast_mass',         val=0.0,            units='kg', desc='Permanent ballast mass')
+            self.add_input('platform_hull_center_of_mass',  val=np.zeros(3),    units='m', desc='CoG of hull + permanent ballast + transition piece')
+            self.add_input('platform_I_hull',               val=np.zeros(6),    units='kg*m**2', desc='Inertia of hull + permanent ballast + transition piece about platform_hull_center_of_mass')
+            self.add_input('variable_ballast_mass',         val=0.0,            units='kg', desc='Variable ballast computed by FloatingSE to balance the platform')
+            self.add_input('variable_center_of_mass',       val=np.zeros(3),    units='m', desc='CoG of the variable ballast')
             self.add_input("platform_nodes",                NULL * np.ones((NNODES_MAX, 3)), units="m")
             self.add_input("platform_elem_n1",              NULL * np.ones(NELEM_MAX, dtype=np.int_))
             self.add_input("platform_elem_n2",              NULL * np.ones(NELEM_MAX, dtype=np.int_))
@@ -499,8 +506,22 @@ class QBLADELoadCases(ExplicitComponent):
         if qb_vt['QSim']['TMax'] > 0:
             qb_vt['QSim']['NUMTIMESTEPS'] = int(qb_vt['QSim']['TMax'] / qb_vt['QSim']['TIMESTEP'])
 
+        # Floating platform mass properties: FloatingSE's balanced total (default) or hull + permanent ballast only
+        if modopt['flags']['floating'] and not modopt['General']['qblade_configuration']['export_variable_ballast']:
+            ptfm_mass = float(inputs['platform_hull_mass'][0] + inputs['platform_ballast_mass'][0])
+            ptfm_cog  = inputs['platform_hull_center_of_mass']
+            ptfm_iner = inputs['platform_I_hull']
+            logger.info(f"QBlade platform without variable ballast: mass {ptfm_mass:.6e} kg "
+                        f"(hull {float(inputs['platform_hull_mass'][0]):.6e} kg, permanent ballast {float(inputs['platform_ballast_mass'][0]):.6e} kg), "
+                        f"CoG {np.round(ptfm_cog, 4).tolist()} m. Not exported (balance check): FloatingSE variable ballast "
+                        f"{float(inputs['variable_ballast_mass'][0]):.6e} kg at {np.round(inputs['variable_center_of_mass'], 4).tolist()} m")
+        else:
+            ptfm_mass = float(inputs['platform_mass'][0])
+            ptfm_cog  = inputs['platform_total_center_of_mass']
+            ptfm_iner = inputs['platform_I_total']
+
         twr_top_height = float(inputs['hub_height'][0]) - float(inputs['distance_tt_hub'][0])
-        tower_base_height = max(float(inputs['tower_base_height']), float(inputs["platform_total_center_of_mass"][2]))
+        tower_base_height = max(float(inputs['tower_base_height']), float(ptfm_cog[2]))
 
         qb_vt['Main']['TurbineName'] = modopt['General']['qblade_configuration']['QB_run_mod']        
         # if discrete_inputs['rotor_orientation'] == 'upwind':
@@ -915,8 +936,8 @@ class QBLADELoadCases(ExplicitComponent):
                 
             elif modopt['flags']['floating']: 
                 qb_vt['QBladeOcean']['ISFLOATING']  =  True
-                qb_vt['QBladeOcean']['SUB_MASS']    =  float(inputs["platform_mass"])
-                qb_vt['QBladeOcean']['SUB_INER']    = inputs["platform_I_total"][0:3]
+                qb_vt['QBladeOcean']['SUB_MASS']    = ptfm_mass
+                qb_vt['QBladeOcean']['SUB_INER']    = ptfm_iner[0:3]
                 qb_vt['QBladeOcean']['SUB_HYDROADDEDMASS'] = np.vstack( tuple([qb_vt['QBladeOcean']['SUB_HYDROADDEDMASS'+str(m+1)] for m in range(6)]) )
                 qb_vt['QBladeOcean']['SUB_HYDROSTIFFNESS'] = np.vstack( tuple([qb_vt['QBladeOcean']['SUB_HYDROSTIFFNESS'+str(m+1)] for m in range(6)]) )
                 qb_vt['QBladeOcean']['SUB_HYDRODAMPING'] = np.vstack( tuple([qb_vt['QBladeOcean']['SUB_HYDRODAMPING'+str(m+1)] for m in range(6)]) )
@@ -1017,7 +1038,7 @@ class QBLADELoadCases(ExplicitComponent):
                     qb_vt['QBladeOcean']['USE_EXCITATION'] = True
                     qb_vt['QBladeOcean']['STATICBUOYANCY'] = True                
 
-                qb_vt['QBladeOcean']['REF_COG_POS']         = inputs['platform_total_center_of_mass']
+                qb_vt['QBladeOcean']['REF_COG_POS']         = ptfm_cog
                 qb_vt['QBladeOcean']['TP_INTERFACE_POS']    = inputs['transition_node'] # this is a seperate input in the substructure file required in QBladeOcean
 
                 if not qb_vt['QBladeOcean']['IsBuoy'] and len(qb_vt['QBladeOcean']['POT_HST_FILE']) > 0:

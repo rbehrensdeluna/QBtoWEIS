@@ -1129,6 +1129,13 @@ class WindPark(om.Group):
                     self.connect(f'{ptfm_data_source}.platform_total_center_of_mass',   'aeroelastic_qblade.platform_total_center_of_mass')
                     self.connect(f'{ptfm_data_source}.platform_I_total',                'aeroelastic_qblade.platform_I_total')
                     self.connect(f'{ptfm_data_source}.platform_displacement',           'aeroelastic_qblade.platform_displacement')
+                    if not modeling_options['General']['qblade_configuration']['export_variable_ballast']:
+                        if modeling_options['RAFT']['flag']:
+                            raise ValueError("qblade_configuration: export_variable_ballast = False needs FloatingSE as platform data source, not RAFT")
+                        # Platform mass properties without the balancing variable ballast, plus the ballast itself for the log
+                        for var in ['platform_hull_mass', 'platform_ballast_mass', 'platform_hull_center_of_mass', 'platform_I_hull',
+                                    'variable_ballast_mass', 'variable_center_of_mass']:
+                            self.connect(f'floatingse.{var}', f'aeroelastic_qblade.{var}')
                     self.connect('floating.transition_node',                            'aeroelastic_qblade.transition_node')
                     self.connect('floatingse.platform_nodes',                           'aeroelastic_qblade.platform_nodes')
                     self.connect('floatingse.platform_elem_n1',                         'aeroelastic_qblade.platform_elem_n1')

@@ -108,6 +108,10 @@ properties:
                         type: boolean
                         default: False
                         description: Flag to only generate a QBlade model and stop
+                    export_variable_ballast:
+                        type: boolean
+                        default: True
+                        description: Floating platforms only. If True, the platform mass, CoG and inertia written to QBlade include the variable ballast that FloatingSE adds to balance displacement, turbine mass and mooring load (platform_mass, platform_total_center_of_mass, platform_I_total). If False, only hull + permanent ballast + transition piece are written (platform_hull_mass + platform_ballast_mass, platform_hull_center_of_mass, platform_I_hull) and the computed variable ballast is only reported in the log as a mass-balance check. Requires FloatingSE (not RAFT) as platform data source.
                     path2qb_dll:
                         type: string
                         default: None
