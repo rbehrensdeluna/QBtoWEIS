@@ -588,6 +588,16 @@ properties:
                         default: 0.
                         minimum: 0.
                         description: drag coefficient for the tower
+                    RGBCOLOR:
+                        type: array
+                        default: [230, 230, 230]
+                        minItems: 3
+                        maxItems: 3
+                        items:
+                            type: integer
+                            minimum: 0
+                            maximum: 255
+                        description: RGB color of the tower in the QBlade visualization (0-255 each); visual only
                     INTPTYPE:
                         type: integer
                         enum: [0,1,2,3]
@@ -1155,6 +1165,16 @@ properties:
                         default: 30
                         min: 2
                         description: Discretization of the mooring lines
+                    RGBCOLOR:
+                        type: array
+                        default: [255, 200, 15]
+                        minItems: 3
+                        maxItems: 3
+                        items:
+                            type: integer
+                            minimum: 0
+                            maximum: 255
+                        description: RGB color of the substructure in the QBlade visualization (0-255 each); visual only
                     MooIsBuoy:
                         type: integer
                         default: 1

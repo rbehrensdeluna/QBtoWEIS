@@ -405,7 +405,7 @@ class InputWriter_QBlade(object):
             f.write('\n')
             f.write('RGBCOLOR\n')
             f.write('R	G	B\n')
-            f.write('230	230	230\n')
+            f.write('\t'.join(str(int(c)) for c in self.qb_vt['Tower'].get('RGBCOLOR', [230, 230, 230])) + '\n')
 
     def write_blade_6x6_files(self):
         self.qb_vt['Blade']['BladeFile'] = os.path.join('Structure', self.QBLADE_namingOut + '_Blade.str')
@@ -921,7 +921,7 @@ class InputWriter_QBlade(object):
 
             f.write('RGBCOLOR\n')
             f.write('R	G	B\n')
-            f.write('255	200	15\n')
+            f.write('\t'.join(str(int(c)) for c in self.qb_vt['QBladeOcean'].get('RGBCOLOR', [255, 200, 15])) + '\n')
             f.write('\n')
 
             f.write('SUB_Sensor_Locations\n')
