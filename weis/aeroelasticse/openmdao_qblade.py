@@ -2437,10 +2437,9 @@ class QBLADELoadCases(ExplicitComponent):
         outputs['Max_PtfmPitch']  = np.max(sum_stats['NP Pitch Y_l']['max'])
         outputs['Mean_PtfmPitch']  = np.max(sum_stats['NP Pitch Y_l']['mean'])
 
-        # Max platform offset        
-        for timeseries in chan_time:
-            max_offset_ts = np.sqrt(timeseries['NP Trans. X_g']**2 + timeseries['NP Trans. Y_g']**2).max()
-            outputs['Max_Offset'] = np.r_[outputs['Max_Offset'],max_offset_ts].max()
+        # Max platform offset over the runs of this evaluation (the previous output value must not enter:
+        # OpenMDAO keeps outputs between compute calls, which made this a running maximum over all evaluations)
+        outputs['Max_Offset'] = max(np.sqrt(ts['NP Trans. X_g']**2 + ts['NP Trans. Y_g']**2).max() for ts in chan_time)
 
         return outputs
 
