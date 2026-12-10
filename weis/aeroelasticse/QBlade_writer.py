@@ -1152,7 +1152,18 @@ class InputWriter_QBlade(object):
         object_length = 30 
         keyword_length = 25
 
-        if self.qb_vt['Turbine']['CONTROLLERTYPE'] > 0 and self.qb_vt['QSim']['PRESCRIBETYPE'] == 1:     # if controller is set but rpm has been constrained throghout the simulation
+        # Parked cases (e.g. DLC 6.x: initial pitch >= 89 deg and 0 rpm): hold the rotor at 0 rpm for the whole simulation
+        # and keep the blades feathered with a QBlade event (PITCHTO), which overrides the controller's pitch command.
+        # Without it the controller pitches the blades towards fine pitch (rotor at 0 rpm = below rated).
+        event_file = ''
+        parked = (float(self.qb_vt['QSim']['INITIAL_PITCH']) >= 89.0 and float(self.qb_vt['QSim']['RPMPRESCRIBED']) == 0.0)
+        if parked:
+            self.qb_vt['QSim']['PRESCRIBETYPE'] = 1
+            event_file = self.QBLADE_namingOut + '_events.txt'
+            with open(os.path.join(self.QBLADE_runDirectory, event_file), 'w') as fe:
+                fe.write(f"PITCHTO 0.1 {float(self.qb_vt['QSim']['INITIAL_PITCH']):.3f} 10.0\n")
+
+        if self.qb_vt['Turbine']['CONTROLLERTYPE'] > 0 and self.qb_vt['QSim']['PRESCRIBETYPE'] == 1 and not parked:     # if controller is set but rpm has been constrained throghout the simulation
             logger.warning('WARNING: RPMPRESCRIBED has been fixed for the duration of the simulation, but a controller was included. The RPMPRESCRIBED parameter is set to 0 instead so the controller can influence the rotational speed after ramp-up is over.')
             self.qb_vt['QSim']['PRESCRIBETYPE'] = 0
             
@@ -1204,7 +1215,7 @@ class InputWriter_QBlade(object):
             f.write(f"{str(self.qb_vt['QSim']['GLOBROT_Y']):<{object_length}}{'GLOBROT_Y':<{keyword_length}} - the global rotation about the y-axis of the turbine [deg]\n")
             f.write(f"{str(self.qb_vt['QSim']['GLOBROT_Z']):<{object_length}}{'GLOBROT_Z':<{keyword_length}} - the global rotation about the z-axis of the turbine [deg]\n")
             #start Dummy placeholders for the moment:
-            f.write(f"{str(''):<{object_length}}{'EVENTFILE':<{keyword_length}} - the loading file name (leave blank if unused)\n")
+            f.write(f"{str(event_file):<{object_length - 1}} {'EVENTFILE':<{keyword_length}} - the event file name (parked cases: holds the blade pitch; blank if unused)\n")
             f.write(f"{str(''):<{object_length}}{'LOADINGFILE':<{keyword_length}} - the loading file name (leave blank if unused))\n")
             f.write(f"{str(''):<{object_length}}{'SIMFILE':<{keyword_length}} - the simulation file name (leave blank if unused)\n")
             f.write(f"{str(''):<{object_length}}{'MOTIONFILE':<{keyword_length}} - the prescribed motion file name (leave blank if unused)\n")
