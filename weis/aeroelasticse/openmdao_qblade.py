@@ -1960,7 +1960,10 @@ class QBLADELoadCases(ExplicitComponent):
 
     def get_weighted_DELs(self, DELs, damage, discrete_inputs, outputs, dlc_generator, failed_sim_ids):
         modopt = self.options['modeling_options']
-        if self.qb_vt['QSim']['WNDTYPE'] == 1 or self.qb_vt['QSim']['DLCGenerator']:
+        if self.qb_vt['QSim']['DLCGenerator']:
+            cases = [c for idx, c in enumerate(dlc_generator.cases) if idx not in (failed_sim_ids or [])]
+            U = [c.URef for c in cases]   # one wind speed per case, also with several DLCs
+        elif self.qb_vt['QSim']['WNDTYPE'] == 1:
             U = self.qb_vt['QTurbSim']['URef']    
             
             # remove failed simulations from the list of cases to analyze
@@ -1973,6 +1976,12 @@ class QBLADELoadCases(ExplicitComponent):
         # Get wind distribution probabilities, make sure they are normalized
         pp = PowerProduction(discrete_inputs['turbine_class'])
         ws_prob = pp.prob_WindDist(U, disttype='pdf')
+        # Only fatigue DLCs (1.1, 1.2) enter the lifetime-weighted DELs when any is present; ultimate-load DLCs
+        # (e.g. 1.6, 6.1) would otherwise be weighted like normal operation at their wind speed
+        if self.qb_vt['QSim']['DLCGenerator']:
+            fatigue = np.array([str(c.label) in ('1.1', '1.2') for c in cases])
+            if fatigue.any():
+                ws_prob = np.where(fatigue, ws_prob, 0.0)
         # print("Wind speeds and corresponding probabilities, wind speeds: ", np.unique(U), "probablities: ", np.unique(ws_prob))
         ws_prob /= ws_prob.sum()
         
