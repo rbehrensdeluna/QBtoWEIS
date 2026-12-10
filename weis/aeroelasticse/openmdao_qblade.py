@@ -273,6 +273,7 @@ class QBLADELoadCases(ExplicitComponent):
                 self.add_input('nodes_location_full',           val=np.zeros((n_nodes, 3)), units="m") # TODO clarify where this is first used
                 self.add_input('line_transverse_added_mass',    val=np.zeros(n_lines), units='kg/m')
                 self.add_input('line_transverse_drag',          val=np.zeros(n_lines))
+                self.add_input('line_breaking_load',            val=np.zeros(n_lines), units='N', desc='Minimum breaking load per mooring line')
                 self.add_discrete_input("node_names", val=[""] * n_nodes)
 
             # Inputs required for fatigue processing
@@ -423,6 +424,10 @@ class QBLADELoadCases(ExplicitComponent):
         self.add_output('Max_PtfmPitch',        val=0.0,                                    desc='Maximum platform pitch angle over a set of QBlade simulations')
         self.add_output('Std_PtfmPitch',        val=0.0,                    units='deg',    desc='standard deviation of platform pitch angle')
         self.add_output('Max_Offset',           val=0.0,                    units='m',      desc='Maximum distance in surge/sway direction')
+        self.add_output('max_MoorTen',          val=0.0,                    units='N',      desc='Maximum mooring line tension (fairlead or anchor end) over all lines and QBlade simulations')
+        self.add_output('max_MoorTen_ratio',    val=0.0,                                    desc='Maximum over the lines of max line tension / line minimum breaking load (apply the partial safety factor through the constraint bound, e.g. <= 1/1.35)')
+        self.add_output('DEL_MoorTen',          val=0.0,                    units='N',      desc='Lifetime-weighted damage equivalent line tension (S-N slope 3, DLC 1.1/1.2 runs), max over the lines and both line ends')
+        self.add_output('DEL_MoorTen_ratio',    val=0.0,                                    desc='Max over the lines of DEL_MoorTen / line minimum breaking load (proportional to the stress range for a fixed line type)')
         self.add_output('Mean_PtfmPitch',       val=0.0,                                    desc='Maximum of mean platform pitch angles over a set of QBlade simulations')
 
         # Fatigue output
@@ -1604,6 +1609,13 @@ class QBLADELoadCases(ExplicitComponent):
                             magnitude_channels[f'M1N1{s}{k}K{x}e'] = [f'{x}_l {k}. SUB_member_0 pos 0.000'] if x=='Z' else [f'X_l {k}. SUB_member_0 pos 0.000', f'Y_l {k}. SUB_member_0 pos 0.000']
 
             # X_l For. SUB_member_{member-1} pos {rel_member_pos:.3f}
+
+            # Mooring line tension fatigue (S-N slope m = 3, as DNV-OS-E301 for chain), both line ends
+            if modopt['flags']['floating'] and modopt['flags']['mooring']:
+                for n in range(modopt['mooring']['n_lines']):
+                    for end in ['Floater', 'Ground']:
+                        fatigue_channels[f"Abs. For. MOO line{n+1} - {end}"] = FatigueParams(slope=3)
+
             qblade.fatigue_channels   = fatigue_channels
             qblade.magnitude_channels = magnitude_channels
             self.la = LoadsAnalysis(
@@ -1726,6 +1738,9 @@ class QBLADELoadCases(ExplicitComponent):
             
             if modopt['flags']['floating']:
                 channels_out += ["NP Trans. X_g [m]", "NP Trans. Y_g [m]", "NP Trans. Z_g [m]", "NP Roll X_l [deg]", "NP Pitch Y_l [deg]", "NP Yaw Z_l [deg]"]
+                if modopt['flags']['mooring']:   # line end forces (tension) at the floater (fairlead) and the ground (anchor)
+                    for n in range(modopt['mooring']['n_lines']):
+                        channels_out += [f"Abs. For. MOO line{n+1} - Floater [N]", f"Abs. For. MOO line{n+1} - Ground [N]"]
 
             # Sensors required for monopile post-processing
             if modopt['flags']['monopile']:
@@ -1998,6 +2013,17 @@ class QBLADELoadCases(ExplicitComponent):
         outputs['DEL_YtbMom'] = DELs['YtbMom']
         outputs['DEL_ZtbMom'] = DELs['ZtbMom']
         outputs['DEL_TwrBsMyt_ratio'] = DELs['TwrBsM']/self.options['opt_options']['constraints']['control']['DEL_TwrBsMyt']['max']
+
+        # Mooring line tension DELs per line (max of both ends), kN -> N; the ratio to the MBL follows in get_floating_measures
+        self._moor_del = None
+        if modopt['flags']['floating'] and modopt['flags']['mooring']:
+            n_lines = modopt['mooring']['n_lines']
+            moor_del = np.zeros(n_lines)
+            for n in range(n_lines):
+                vals = [DELs[c] for c in (f"Abs. For. MOO line{n+1} - Floater", f"Abs. For. MOO line{n+1} - Ground") if c in DELs.index]
+                moor_del[n] = 1.0e3 * max(vals) if vals else 0.0
+            self._moor_del = moor_del
+            outputs['DEL_MoorTen'] = moor_del.max()
             
         # Compute total fatigue damage in spar caps at blade root and trailing edge at max chord location
         if not modopt['QBlade']['from_qblade']:
@@ -2449,6 +2475,24 @@ class QBLADELoadCases(ExplicitComponent):
         # Max platform offset over the runs of this evaluation (the previous output value must not enter:
         # OpenMDAO keeps outputs between compute calls, which made this a running maximum over all evaluations)
         outputs['Max_Offset'] = max(np.sqrt(ts['NP Trans. X_g']**2 + ts['NP Trans. Y_g']**2).max() for ts in chan_time)
+
+        # Max mooring line tension (both line ends), absolute and relative to the minimum breaking load of the line
+        if self.options['modeling_options']['flags']['mooring']:
+            n_lines = self.options['modeling_options']['mooring']['n_lines']
+            t_max = np.zeros(n_lines)
+            for n in range(n_lines):
+                chans = [f"Abs. For. MOO line{n+1} - Floater", f"Abs. For. MOO line{n+1} - Ground"]
+                found = [c for c in chans if c in sum_stats.columns.get_level_values(0)]
+                if not found:
+                    logger.warning(f'openmdao_qblade warning: no tension channel of mooring line {n+1} in the QBlade output')
+                    continue
+                t_max[n] = 1.0e3 * np.max([np.max(sum_stats[c]['max']) for c in found])   # QBlade_wrapper scales N -> kN
+            mbl = np.asarray(inputs['line_breaking_load'], dtype=float)
+            mbl = np.where(mbl > 0, mbl, np.inf)   # a line without breaking load gives ratio 0
+            outputs['max_MoorTen'] = t_max.max()
+            outputs['max_MoorTen_ratio'] = np.max(t_max / mbl)
+            if getattr(self, '_moor_del', None) is not None:
+                outputs['DEL_MoorTen_ratio'] = np.max(self._moor_del / mbl)
 
         return outputs
 

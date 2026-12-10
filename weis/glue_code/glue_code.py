@@ -1159,6 +1159,7 @@ class WindPark(om.Group):
                         self.connect('mooring.mooring_nodes',               'aeroelastic_qblade.nodes_location_full')
                         self.connect('mooring.line_transverse_added_mass',  'aeroelastic_qblade.line_transverse_added_mass')
                         self.connect('mooring.line_transverse_drag',        'aeroelastic_qblade.line_transverse_drag')
+                        self.connect('mooring.line_breaking_load',          'aeroelastic_qblade.line_breaking_load')
                         self.connect('mooring.node_names',                  'aeroelastic_qblade.node_names')
                     
                     # For fatigue
