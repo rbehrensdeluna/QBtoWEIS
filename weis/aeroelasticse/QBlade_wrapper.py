@@ -60,6 +60,18 @@ fatigue_channels_default = {
 # all magnitude QBlade force and moment channells need to be scaled by 1e-3. These are the only ones that don't need to be scaled
 no_scale_channels = {'TipDc1', 'TipDc2', 'TipDc3', 'NcIMUTA'}
 
+# QBlade releases before the current channel naming (e.g. 2.0.9.7) call some channels differently: no (OOP)/(IP)/(FLAP)/
+# (EDGE)/(LONG) suffix and 'Const.' instead of 'Constr.' at the tower bottom/top. Both spellings go into the filter file,
+# and channels read with the old name are renamed to the current one before any magnitude channel is formed.
+LEGACY_SUFFIXES = (" (OOP)", " (IP)", " (FLAP)", " (EDGE)", " (LONG)")
+
+
+def legacy_channel_name(name):
+    """Name of a QBlade channel in releases before the current naming (unit suffix, if any, is kept)."""
+    for suffix in LEGACY_SUFFIXES:
+        name = name.replace(suffix, "")
+    return name.replace(" Constr.", " Const.")
+
 logger = logging.getLogger("wisdem/weis") 
 
 class QBladeWrapper:
@@ -213,6 +225,8 @@ class QBladeWrapper:
         with open(filter_file, 'w') as f:
             for channel in self.channels:
                 f.write(channel + '\n')
+                if legacy_channel_name(channel) != channel:   # older QBlade releases (see legacy_channel_name)
+                    f.write(legacy_channel_name(channel) + '\n')
         
         self.qblade_version_check()
 
@@ -234,11 +248,21 @@ class QBladeWrapper:
 
     def analyze_cases(self, case):
         if self.out_file_format == 1 and os.path.exists(case):
-            output_init = OpenFASTAscii(case, magnitude_channels=self.magnitude_channels)
+            output_init = OpenFASTAscii(case)
         if self.out_file_format == 2 and  os.path.exists(case):
-            output_init = OpenFASTBinary(case, magnitude_channels=self.magnitude_channels)
+            output_init = OpenFASTBinary(case)
 
         output_init.read()
+
+        # Rename channels of older QBlade releases to the current names, then form the magnitude channels
+        known = {re.sub(r"\s*\[[^\]]*\]\s*$", "", c) for c in self.channels}
+        known |= {c for chans in self.magnitude_channels.values() for c in chans}
+        rename = {legacy_channel_name(n): n for n in known if legacy_channel_name(n) != n}
+        present = set(output_init.channels)
+        output_init.channels = np.array([rename[c] if c in rename and rename[c] not in present else c
+                                         for c in output_init.channels])
+        output_init._magnitude_channels = self.magnitude_channels
+        output_init.append_magnitude_channels()
 
         # Make output dict
         output_dict = {}
