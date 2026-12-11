@@ -956,6 +956,16 @@ class WindPark(om.Group):
             self.add_subsystem('aeroelastic_qblade',       QBLADELoadCases(modeling_options = modeling_options, opt_options = opt_options, cache=opt_options.get('cache', None)))
             self.add_subsystem('stall_check_of',           NoStallConstraint(modeling_options = modeling_options))
 
+            # Platform hull + mooring mass, e.g. as objective when hull and mooring are designed together
+            # (WISDEM's system_structural_mass holds hull, ballast and turbine, but not the mooring)
+            if modeling_options["flags"]["floating"]:
+                self.add_subsystem('floating_post', om.ExecComp('hull_mooring_mass = platform_hull_mass + mooring_mass',
+                                                                hull_mooring_mass={'units': 'kg'},
+                                                                platform_hull_mass={'units': 'kg'},
+                                                                mooring_mass={'units': 'kg'}))
+                self.connect('floatingse.platform_hull_mass', 'floating_post.platform_hull_mass')
+                self.connect('floatingse.mooring_mass',       'floating_post.mooring_mass')
+
             if modeling_options['WISDEM']['RotorSE']['flag']: 
                 self.add_subsystem('rlds_post',      RotorLoadsDeflStrainsWEIS(modeling_options = modeling_options, opt_options = opt_options))
 
