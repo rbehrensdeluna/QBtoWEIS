@@ -285,9 +285,16 @@ class PoseOptimizationWEIS(PoseOptimization):
         if control_constraints['DEL_TwrBsMyt']['flag']:
             if self.modeling['OpenFAST']['flag'] != True and self.modeling['QBlade']['flag'] != True:
                 raise Exception('Please turn on the call to OpenFAST or QBlade if you are trying to optimize Max_TwrBsMyt constraints.')
-            wt_opt.model.add_constraint(f'{self.floating_solve_component}.DEL_TwrBsMyt_ratio', 
+            wt_opt.model.add_constraint(f'{self.floating_solve_component}.DEL_TwrBsMyt_ratio',
                 upper = 1.0)
-            
+
+        # AEP from the aeroelastic simulations, scaled by the bound so the optimizer sees O(1)
+        if control_constraints['AEP']['flag']:
+            if self.modeling['OpenFAST']['flag'] != True and self.modeling['QBlade']['flag'] != True:
+                raise Exception('Please turn on the call to OpenFAST or QBlade if you are trying to optimize with the AEP constraint.')
+            wt_opt.model.add_constraint(f'{self.ae_solve_component}.AEP',
+                lower = control_constraints['AEP']['min'], ref = control_constraints['AEP']['min'])
+
         # Blade pitch travel
         if control_constraints['avg_pitch_travel']['flag']:
             if self.modeling['OpenFAST']['flag'] != True and self.modeling['QBlade']['flag'] != True:
@@ -322,7 +329,15 @@ class PoseOptimizationWEIS(PoseOptimization):
                 f'{self.floating_solve_component}.Max_Offset',
                 upper = self.opt['constraints']['floating']['Max_Offset']['max']
                 )
-                
+
+        # Mooring line tension / breaking load (QBlade): peak and fatigue, scaled by the bound so the optimizer sees O(1)
+        for name in ['max_MoorTen_ratio', 'DEL_MoorTen_ratio']:
+            con = self.opt['constraints']['floating'][name]
+            if con['flag']:
+                if not self.modeling['QBlade']['flag']:
+                    raise Exception(f'Please turn on the call to QBlade if you are trying to optimize with the {name} constraint.')
+                wt_opt.model.add_constraint(f'aeroelastic_qblade.{name}', upper=con['max'], ref=con['max'])
+
         # Tower constraints
         tower_opt = self.opt["design_variables"]["tower"]
         tower_constr = self.opt["constraints"]["tower"]
