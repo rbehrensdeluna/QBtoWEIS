@@ -1,0 +1,92 @@
+general:
+    folder_output: outputs
+    fname_output: refturb_output
+
+design_variables:
+    blade:
+        aero_shape:
+            twist:
+                flag: True
+                inverse: False
+                n_opt: 6
+                max_decrease: 0.0872
+                max_increase: 0.0872
+                index_start: 2     
+                index_end: 5     
+            chord:
+                flag: True
+                n_opt: 6         
+                max_decrease: 0.3 
+                max_increase: 2.  
+                index_start: 2    
+                index_end: 5      
+        structure:
+            - layer_name: spar_cap_ss
+              n_opt: 8               
+              max_decrease: 0.7      
+              max_increase: 1.3      
+              index_start: 2         
+              index_end: 7           
+            - layer_name: spar_cap_ps
+              n_opt: 8               
+              max_decrease: 0.7      
+              max_increase: 1.3      
+              index_start: 2         
+              index_end: 7           
+            - layer_name: te_reinforcement_ss
+              n_opt: 8              
+              max_decrease: 0.7     
+              max_increase: 1.3     
+              index_start: 2        
+              index_end: 7          
+            - layer_name: te_reinforcement_ps
+              n_opt: 8              
+              max_decrease: 0.7     
+              max_increase: 1.3     
+              index_start: 2        
+              index_end: 7          
+
+merit_figure: blade_mass
+
+constraints:
+    blade:
+        strains_spar_cap_ss:
+            flag: True         
+            max:    3500.e-6   
+            index_start: 2     
+            index_end: 7       
+        strains_spar_cap_ps:
+            flag: True         
+            max:    3500.e-6   
+            index_start: 2     
+            index_end: 7       
+        strains_te_ss:
+            flag: False        
+            max:    3500.e-6   
+            index_start: 2     
+            index_end: 7       
+        strains_te_ps:
+            flag: False        
+            max:    3500.e-6   
+            index_start: 2     
+            index_end: 7       
+        tip_deflection:
+            flag: False
+            margin: 1.4175
+        stall:
+            flag: True    # Constraint on minimum stall margin
+            margin: 0.087 # Value of minimum stall margin in [rad]
+        moment_coefficient:
+            flag: True    # Constraint on minimum stall margin
+            max: 0.16
+
+driver:
+    optimization:
+        flag: True         
+        tol: 5.e-4         
+        max_iter: 250      
+        solver: LN_COBYLA  
+
+recorder:
+    flag: True             
+    file_name: log_opt.sql 
