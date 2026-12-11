@@ -490,8 +490,13 @@ class QBLADELoadCases(ExplicitComponent):
             if not qb_vt['QSim']['DLCGenerator']:
                 self.write_QBLADE(qb_vt, inputs, discrete_inputs)
             summary_stats, extreme_table, DELs, Damage, chan_time, dlc_generator = self.run_QBLADE(inputs, discrete_inputs, qb_vt)
-            # post process results
-            self.post_process(summary_stats, extreme_table, DELs, Damage, chan_time, inputs, outputs, discrete_inputs, dlc_generator, discrete_outputs)
+            # post process results; if every run failed there are no channels: flag the evaluation as failed instead
+            failed = self.read_failure_log().get(f"iteration_{self.qb_inumber:03d}", {}).get("failed_simulations") or []
+            if dlc_generator is not None and len(set(failed)) >= dlc_generator.n_cases:
+                print(f"All {dlc_generator.n_cases} QBlade simulations failed: qblade_failed = 2, other outputs not updated.")
+                outputs['qblade_failed'] = 2
+            else:
+                self.post_process(summary_stats, extreme_table, DELs, Damage, chan_time, inputs, outputs, discrete_inputs, dlc_generator, discrete_outputs)
 
             self.qb_inumber += 1
 
