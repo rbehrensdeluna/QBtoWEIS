@@ -240,16 +240,29 @@ properties:
                         description: the vertical seabed stiffness [N/m^3]
                     SEABEDDAMP:
                         type: number
-                        default: 0.20
+                        default: 2000.00
                         min: 0.0
-                        max: 1.0
-                        description: a damping factor for the vertical seabed stiffness evaluation, between 0 and 1 [-]
-                    SEABEDSHEAR:
+                        description: linear damping coefficient for the vertical seabed contact, applied proportional to the vertical penetration velocity [N*s/m^3]
+                    SEABEDFRICTAXIAL:
                         type: number
                         default: 0.10
                         min: 0.0
-                        max: 1.0
-                        description: a factor for the evaluation of shear forces (friction), between 0 and 1 [-]
+                        description: seabed axial kinetic friction coefficient [-]
+                    SEABEDFRICTTRANS:
+                        type: number
+                        default: 0.10
+                        min: 0.0
+                        description: seabed transverse kinetic friction coefficient [-]
+                    SEABEDFRICTSCALE:
+                        type: number
+                        default: 1.00
+                        min: 0.0
+                        description: ratio of static to kinetic seabed friction [-], 1.0 = no breakout friction
+                    SEABEDFRICTVEL:
+                        type: number
+                        default: 0.05
+                        min: 1.0e-6
+                        description: seabed friction break velocity, threshold for kinetic sliding [m/s]
                     SURF_CURR_U:
                         type: number
                         default: 0.00

@@ -117,7 +117,7 @@ conda activate qbweis-env
 
 ### **Download QBlade After Installation**
 
-1. Download **QBladeCE (v2.0.9+)**
+1. Download **QBladeCE or QBladeEE v2.1.0 (other versions are not supported)**
    → [https://qblade.org/downloads/](https://qblade.org/downloads/)
 
    Place it anywhere you like — we recommend using the same directory as your `QBtoWEIS` repository.
@@ -138,8 +138,8 @@ conda activate qbweis-env
    to the full path of your **QBlade** DLL or shared object, for example:
 
    ```yaml
-   default: C:\Users\JohnDoe\QBtoWEIS\QBladeCE_2.0.9.4\QBladeCE_2.0.9.4.dll # Windows
-   default: /home/johndoe/QBladeEE_2.0.9.4/libQBladeEE_2.0.9.4.so.1.0.0 # Unix
+   default: C:\Users\JohnDoe\QBtoWEIS\QBladeCE_2.1.0\QBladeCE_2.1.0.dll # Windows
+   default: /home/johndoe/QBladeEE_2.1.0/libQBladeEE_2.1.0.so.1.0.0 # Unix
    ```
 
 3. Save the file.

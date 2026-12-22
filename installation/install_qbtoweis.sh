@@ -88,10 +88,10 @@ echo "  Next steps:"
 echo "    1) Activate the environment:"
 echo "         conda activate ${ENV_NAME}"
 echo
-echo "    2) Download QBladeCE (v2.0.9+):"
+echo "    2) Download QBladeCE or QBladeEE v2.1.0 (other versions are not supported):"
 echo "         https://qblade.org/downloads/"
 echo
-echo "    3) Set your QBlade shared object path (e.g., libQBladeEE_2.0.9.so.1.0) in:"
+echo "    3) Set your QBlade shared object path (e.g., libQBladeEE_2.1.0.so.1.0.0) in:"
 echo "         QBtoWEIS/weis/inputs/modeling_schema.yaml  at 'path2qb_dll'"
 echo
 echo "    4) Try the example:"

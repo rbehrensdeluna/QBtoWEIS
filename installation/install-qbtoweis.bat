@@ -125,7 +125,7 @@ echo  Next steps:
 echo    1) Activate the environment:
 echo         conda activate %ENV_NAME%
 echo.
-echo    2) Download QBladeCE (v2.0.9+):
+echo    2) Download QBladeCE or QBladeEE v2.1.0 (other versions are not supported):
 echo         https://qblade.org/downloads/
 echo.
 echo    3) Set your QBlade DLL path in:

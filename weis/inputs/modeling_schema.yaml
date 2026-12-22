@@ -115,7 +115,7 @@ properties:
                     path2qb_dll:
                         type: string
                         default: None
-                        description: Path to QBlade shared library (e.g. /home/user/QBlade/libqblade.so)
+                        description: Path to the QBladeCE or QBladeEE 2.1.0 shared library, other versions are not supported (e.g. /home/user/QBladeCE_2.1.0/libQBladeCE_2.1.0.so.1.0.0)
                     cl_devices:
                         type: array
                         default: [1]

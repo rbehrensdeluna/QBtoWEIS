@@ -88,6 +88,9 @@ class QBLADELoadCases(ExplicitComponent):
         self.qb_inumber = 0
         
         modopt = self.options['modeling_options']
+        # Stop before anything is computed if the QBlade library is not the supported version (not needed to write a model)
+        if not modopt['General']['qblade_configuration']['model_only']:
+            qbwrap.check_qblade_version(modopt['General']['qblade_configuration']['path2qb_dll'])
         rotorse_options  = modopt['WISDEM']['RotorSE']
         mat_init_options = modopt['materials']
         self.n_blades      = modopt['assembly']['number_of_blades']
@@ -1593,7 +1596,7 @@ class QBLADELoadCases(ExplicitComponent):
                         tower_fatigue_ii.load2stress = inputs[f'tower_{sstr}_load2stress'][0,idx]
                         fatigue_channels[f'TwrBs{s}{k}{x}t'] = tower_fatigue_ii
                         # magnitude_channels[f'TwrBs{s}{k}{x}t'] = [f'TwrBs{k}{x}t'] if x=='Z' else [f'TwrBs{k}xt', f'TwrBs{k}yt']
-                        magnitude_channels[f'TwrBs{s}{k}{x}t'] = [f'{x}_tb {k}. TWR Bot. Constr.'] if x=='Z' else [f'X_tb {k}. TWR Bot. Constr.', f'Y_tb {k}. TWR Bot. Constr.']
+                        magnitude_channels[f'TwrBs{s}{k}{x}t'] = [f'{x}_tb {k}. TWR Bot. Const.'] if x=='Z' else [f'X_tb {k}. TWR Bot. Const.', f'Y_tb {k}. TWR Bot. Const.']
 
             # Fatigue at monopile base (mudline)
             if modopt['flags']['monopile']:
@@ -1711,30 +1714,30 @@ class QBLADELoadCases(ExplicitComponent):
                 channels_out += [f'Y_l Mom. TWR pos {twr_station:.3f} [Nm]']
                 channels_out += [f'Z_l Mom. TWR pos {twr_station:.3f} [Nm]']
 
-            channels_out += ["X_c Tip Trl.Def. (OOP) BLD_1 [m]", "Y_c Tip Trl.Def. (IP) BLD_1 [m]", "Z_c Tip Trl.Def. BLD_1 [m]", "X_c Tip Trl.Def. (OOP) BLD_2 [m]", "Y_c Tip Trl.Def. (IP) BLD_2 [m]", "Z_c Tip Trl.Def. BLD_2 [m]"]
-            channels_out += ["X_c RootBend. Mom. (IP) BLD_1 [Nm]", "Y_c RootBend. Mom. (OOP) BLD_1 [Nm]", "Z_c RootBend. Mom. BLD_1 [Nm]", "X_c RootBend. Mom. (IP) BLD_2 [Nm]", "Y_c RootBend. Mom. (OOP) BLD_2 [Nm]", "Z_c RootBend. Mom. BLD_2 [Nm]"]
-            channels_out += ["X_b Tip Trl.Def. (FLAP) BLD_1 [m]", "Y_b Tip Trl.Def. (EDGE) BLD_1 [m]", "Z_b Tip Trl.Def. (LONG) BLD_1 [m]", "X_b Tip Trl.Def. (FLAP) BLD_2 [m]", "Y_b Tip Trl.Def. (EDGE) BLD_2 [m]", "Z_b Tip Trl.Def. (LONG) BLD_2 [m]"]
+            channels_out += ["X_c Tip Trl.Def. BLD_1 [m]", "Y_c Tip Trl.Def. BLD_1 [m]", "Z_c Tip Trl.Def. BLD_1 [m]", "X_c Tip Trl.Def. BLD_2 [m]", "Y_c Tip Trl.Def. BLD_2 [m]", "Z_c Tip Trl.Def. BLD_2 [m]"]
+            channels_out += ["X_c RootBend. Mom. BLD_1 [Nm]", "Y_c RootBend. Mom. BLD_1 [Nm]", "Z_c RootBend. Mom. BLD_1 [Nm]", "X_c RootBend. Mom. BLD_2 [Nm]", "Y_c RootBend. Mom. BLD_2 [Nm]", "Z_c RootBend. Mom. BLD_2 [Nm]"]
+            channels_out += ["X_b Tip Trl.Def. BLD_1 [m]", "Y_b Tip Trl.Def. BLD_1 [m]", "Z_b Tip Trl.Def. BLD_1 [m]", "X_b Tip Trl.Def. BLD_2 [m]", "Y_b Tip Trl.Def. BLD_2 [m]", "Z_b Tip Trl.Def. BLD_2 [m]"]
             channels_out += ["X_b RootBend. Mom. BLD_1 [Nm]", "Y_b RootBend. Mom. BLD_1 [Nm]", "Z_b RootBend. Mom. BLD_1 [Nm]", "X_b RootBend. Mom. BLD_2 [Nm]", "Y_b RootBend. Mom. BLD_2 [Nm]", "Z_b RootBend. Mom. BLD_2 [Nm]"]
             channels_out += ["X_c Root For. BLD_1 [N]","Y_c Root For. BLD_1 [N]","Z_c Root For. BLD_1 [N]", "X_c Root For. BLD_2 [N]","Y_c Root For. BLD_2 [N]","Z_c Root For. BLD_2 [N]"]
             channels_out += ["X_b Root For. BLD_1 [N]",  "Y_b Root For. BLD_1 [N]", "Z_b Root For. BLD_1 [N]", "X_b Root For. BLD_2 [N]",  "Y_b Root For. BLD_2 [N]", "Z_b Root For. BLD_2 [N]"]
-            channels_out += ["Aero. Power Coefficient [-]", "Thrust Coefficient [-]"]
+            channels_out += ["Aero. LSS Power Coefficient [-]", "Thrust Coefficient [-]"]
             channels_out += ["Rotational Speed [rpm]", "HSS Rpm [rpm]", "Yaw Angle [deg]", "LSS Azimuthal Pos. [deg]"]
             channels_out += ["Gen. Elec. Power [W]", "Gen. HSS Torque [Nm]", "Pitch Angle BLD_1 [deg]", "Pitch Angle BLD_2 [deg]"]
             channels_out += ["Abs Inflow Vel. at Hub [m/s]", "X_g Inflow Vel. at Hub [m/s]", "Y_g Inflow Vel. at Hub [m/s]", "Z_g Inflow Vel. at Hub [m/s]"]
-            channels_out += ["X_g Inflow Vel. Rotor Avg. [m/s]", "Y_g Inflow Vel. Rotor Avg. [m/s]", "Z_g Inflow Vel. Rotor Avg. [m/s]"]
-            channels_out += ["X_tb For. TWR Bot. Constr. [N]", "Y_tb For. TWR Bot. Constr. [N]", "Z_tb For. TWR Bot. Constr. [N]", "X_tb Mom. TWR Bot. Constr. [Nm]", "Y_tb Mom. TWR Bot. Constr. [Nm]", "Z_tb Mom. TWR Bot. Constr. [Nm]"]
-            channels_out += ["X_tt For. TWR Top Constr. [N]", "Y_tt For. TWR Top Constr. [N]", "Z_tt For. TWR Top Constr. [N]", "X_tt Mom. TWR Top Constr. [Nm]", "Y_tt Mom. TWR Top Constr. [Nm]", "Z_tt Mom. TWR Top Constr. [Nm]"]
+            channels_out += ["X_g Inflow Vel. Rotor+Rev Avg. [m/s]", "Y_g Inflow Vel. Rotor+Rev Avg. [m/s]", "Z_g Inflow Vel. Rotor+Rev Avg. [m/s]"]
+            channels_out += ["X_tb For. TWR Bot. Const. [N]", "Y_tb For. TWR Bot. Const. [N]", "Z_tb For. TWR Bot. Const. [N]", "X_tb Mom. TWR Bot. Const. [Nm]", "Y_tb Mom. TWR Bot. Const. [Nm]", "Z_tb Mom. TWR Bot. Const. [Nm]"]
+            channels_out += ["X_tt For. TWR Top Const. [N]", "Y_tt For. TWR Top Const. [N]", "Z_tt For. TWR Top Const. [N]", "X_tt Mom. TWR Top Const. [Nm]", "Y_tt Mom. TWR Top Const. [Nm]", "Z_tt Mom. TWR Top Const. [Nm]"]
             channels_out += ["X_h For. Hub Const. [N]", "Y_h For. Hub Const. [N]", "Z_h For. Hub Const. [N]"] # equivalent to "LSShftFxa", "LSShftFya", "LSShftFza"] rotating 
             channels_out += ["X_s For. Shaft Const. [N]", "Y_s For. Shaft Const. [N]", "Z_s For. Shaft Const. [N]"]  # ["LSShftFxs", "LSShftFys", "LSShftFzs" non-rotating
             channels_out += ["Aero. LSS Torque [Nm]", "X_s Mom. Shaft Const. [Nm]", "Y_s Mom. Shaft Const. [Nm]", "Z_s Mom. Shaft Const. [Nm]", "Y_h Mom. Hub Const. [Nm]", "Z_h Mom. Hub Const. [Nm]"]
-            channels_out += ["X_n Nac. Acc. [m^2/s]", "Y_n Nac. Acc. [m^2/s]", "Z_n Nac. Acc. [m^2/s]"]
-            channels_out += ["Aero. Power [W]", "Wave Elevation at Global Pos. [m]", "HYDRO WavekinEval. Wave Elevation [m]"]
+            channels_out += ["X_n Nac. Acc. [m/s^2]", "Y_n Nac. Acc. [m/s^2]", "Z_n Nac. Acc. [m/s^2]"]
+            channels_out += ["Aero. LSS Power [W]", "Wave Elevation at Global Pos. [m]"]
             channels_out += ["Pitch Vel. BLD_1 [deg/s]", "Pitch Vel. BLD_2 [deg/s]"]
 
             if self.n_blades == 3:
-                channels_out += ["X_c Tip Trl.Def. (OOP) BLD_3 [m]", "Y_c Tip Trl.Def. (IP) BLD_3 [m]", "Z_c Tip Trl.Def. BLD_3 [m]"]
-                channels_out += ["X_c RootBend. Mom. (IP) BLD_3 [Nm]", "Y_c RootBend. Mom. (OOP) BLD_3 [Nm]", "Z_c RootBend. Mom. BLD_3 [Nm]"]
-                channels_out += ["X_b Tip Trl.Def. (FLAP) BLD_3 [m]", "Y_b Tip Trl.Def. (EDGE) BLD_3 [m]", "Z_b Tip Trl.Def. (LONG) BLD_3 [m]"]
+                channels_out += ["X_c Tip Trl.Def. BLD_3 [m]", "Y_c Tip Trl.Def. BLD_3 [m]", "Z_c Tip Trl.Def. BLD_3 [m]"]
+                channels_out += ["X_c RootBend. Mom. BLD_3 [Nm]", "Y_c RootBend. Mom. BLD_3 [Nm]", "Z_c RootBend. Mom. BLD_3 [Nm]"]
+                channels_out += ["X_b Tip Trl.Def. BLD_3 [m]", "Y_b Tip Trl.Def. BLD_3 [m]", "Z_b Tip Trl.Def. BLD_3 [m]"]
                 channels_out += ["X_b RootBend. Mom. BLD_3 [Nm]", "Y_b RootBend. Mom. BLD_3 [Nm]", "Z_b RootBend. Mom. BLD_3 [Nm]"]
                 channels_out += ["X_c Root For. BLD_3 [N]","Y_c Root For. BLD_3 [N]","Z_c Root For. BLD_3 [N]"]
                 channels_out += ["X_b Root For. BLD_3 [N]",  "Y_b Root For. BLD_3 [N]", "Z_b Root For. BLD_3 [N]"]
@@ -1771,7 +1774,7 @@ class QBLADELoadCases(ExplicitComponent):
             channels_out += ["Rotational Speed [rpm]", "Yaw Angle [deg]"]
             channels_out += ["Pitch Angle BLD_1 [deg]", "Pitch Angle BLD_2 [deg]"]
             channels_out += ["X_g Inflow Vel. at Hub [m/s]", "Y_g Inflow Vel. at Hub [m/s]", "Z_g Inflow Vel. at Hub [m/s]"]
-            channels_out += ["Aerodynamic Power [W]"]
+            channels_out += ["Power [W]"]
 
             if self.n_blades == 3:
                     channels_out += ["Pitch Angle BLD_3 [deg]"]
@@ -2115,9 +2118,9 @@ class QBLADELoadCases(ExplicitComponent):
             stats_pwrcrv = sum_stats.copy()   
 
         if not self.qb_vt['Turbine']['NOSTRUCTURE']:
-            pwr_curve_vars_qb   = ['Gen. Elec. Power', 'Aero. Power Coefficient', 'Thrust Coefficient', 'Rotational Speed', 'Pitch Angle BLD_1']
+            pwr_curve_vars_qb   = ['Gen. Elec. Power', 'Aero. LSS Power Coefficient', 'Thrust Coefficient', 'Rotational Speed', 'Pitch Angle BLD_1']
         else:
-            pwr_curve_vars_qb   = ['Aerodynamic Power', 'Power Coefficient', 'Thrust Coefficient', 'Rotational Speed', 'Pitch Angle BLD_1']
+            pwr_curve_vars_qb   = ['Power', 'Power Coefficient', 'Thrust Coefficient', 'Rotational Speed', 'Pitch Angle BLD_1']
         
         pwr_curv_vars_of    = ["GenPwr", "RtFldCp", "RtFldCt", "RotSpeed", "BldPitch1"]
         rename_dict = dict(zip(pwr_curve_vars_qb, pwr_curv_vars_of))
@@ -2179,9 +2182,9 @@ class QBLADELoadCases(ExplicitComponent):
 
             # Determine maximum deflection magnitudes
             if self.n_blades == 2:
-                defl_mag = [max(sum_stats['X_c Tip Trl.Def. (OOP) BLD_1']['max']), max(sum_stats['X_c Tip Trl.Def. (OOP) BLD_2']['max'])]
+                defl_mag = [max(sum_stats['X_c Tip Trl.Def. BLD_1']['max']), max(sum_stats['X_c Tip Trl.Def. BLD_2']['max'])]
             else:
-                defl_mag = [max(sum_stats['X_c Tip Trl.Def. (OOP) BLD_1']['max']), max(sum_stats['X_c Tip Trl.Def. (OOP) BLD_2']['max']), max(sum_stats['X_c Tip Trl.Def. (OOP) BLD_3']['max'])]
+                defl_mag = [max(sum_stats['X_c Tip Trl.Def. BLD_1']['max']), max(sum_stats['X_c Tip Trl.Def. BLD_2']['max']), max(sum_stats['X_c Tip Trl.Def. BLD_3']['max'])]
             # Get the maximum out of plane blade deflection
             outputs["max_TipDxc"] = np.max(defl_mag)
 
@@ -2239,11 +2242,11 @@ class QBLADELoadCases(ExplicitComponent):
             # Determine maximum root moment
             if self.n_blades == 2:
                 blade_root_flap_moment = max([max(sum_stats['Y_b RootBend. Mom. BLD_1']['max']), max(sum_stats['Y_b RootBend. Mom. BLD_2']['max'])])
-                blade_root_oop_moment  = max([max(sum_stats['Y_c RootBend. Mom. (OOP) BLD_1']['max']), max(sum_stats['Y_c RootBend. Mom. (OOP) BLD_2']['max'])])
+                blade_root_oop_moment  = max([max(sum_stats['Y_c RootBend. Mom. BLD_1']['max']), max(sum_stats['Y_c RootBend. Mom. BLD_2']['max'])])
                 blade_root_tors_moment  = max([max(sum_stats['Z_b RootBend. Mom. BLD_1']['max']), max(sum_stats['Z_b RootBend. Mom. BLD_2']['max'])])
             else:
                 blade_root_flap_moment = max([max(sum_stats['Y_b RootBend. Mom. BLD_1']['max']), max(sum_stats['Y_b RootBend. Mom. BLD_2']['max']), max(sum_stats['Y_b RootBend. Mom. BLD_3']['max'])])
-                blade_root_oop_moment  = max([max(sum_stats['Y_c RootBend. Mom. (OOP) BLD_1']['max']), max(sum_stats['Y_c RootBend. Mom. (OOP) BLD_2']['max']), max(sum_stats['Y_c RootBend. Mom. (OOP) BLD_3']['max'])])
+                blade_root_oop_moment  = max([max(sum_stats['Y_c RootBend. Mom. BLD_1']['max']), max(sum_stats['Y_c RootBend. Mom. BLD_2']['max']), max(sum_stats['Y_c RootBend. Mom. BLD_3']['max'])])
                 blade_root_tors_moment  = max([max(sum_stats['Z_b RootBend. Mom. BLD_1']['max']), max(sum_stats['Z_b RootBend. Mom. BLD_2']['max']), max(sum_stats['Z_b RootBend. Mom. BLD_3']['max'])])
             
             outputs['max_RootMyb'] = blade_root_flap_moment
@@ -2299,21 +2302,21 @@ class QBLADELoadCases(ExplicitComponent):
         sum_stats : pd.DataFrame
         extreme_table : dict
         """
-        tower_chans_Fx = ["X_tb For. TWR Bot. Constr.", "X_l For. TWR pos 0.100", "X_l For. TWR pos 0.200", "X_l For. TWR pos 0.300", "X_l For. TWR pos 0.400", "X_l For. TWR pos 0.500", "X_l For. TWR pos 0.600", "X_l For. TWR pos 0.700", "X_l For. TWR pos 0.800", "X_l For. TWR pos 0.900", "X_tt For. TWR Top Constr."]
-        tower_chans_Fy = ["Y_tb For. TWR Bot. Constr.", "Y_l For. TWR pos 0.100", "Y_l For. TWR pos 0.200", "Y_l For. TWR pos 0.300", "Y_l For. TWR pos 0.400", "Y_l For. TWR pos 0.500", "Y_l For. TWR pos 0.600", "Y_l For. TWR pos 0.700", "Y_l For. TWR pos 0.800", "Y_l For. TWR pos 0.900", "Y_tt For. TWR Top Constr."]
-        tower_chans_Fz = ["Z_tb For. TWR Bot. Constr.", "Z_l For. TWR pos 0.100", "Z_l For. TWR pos 0.200", "Z_l For. TWR pos 0.300", "Z_l For. TWR pos 0.400", "Z_l For. TWR pos 0.500", "Z_l For. TWR pos 0.600", "Z_l For. TWR pos 0.700", "Z_l For. TWR pos 0.800", "Z_l For. TWR pos 0.900", "Z_tt For. TWR Top Constr."]
-        tower_chans_Mx = ["X_tb Mom. TWR Bot. Constr.", "X_l Mom. TWR pos 0.100", "X_l Mom. TWR pos 0.200", "X_l Mom. TWR pos 0.300", "X_l Mom. TWR pos 0.400", "X_l Mom. TWR pos 0.500", "X_l Mom. TWR pos 0.600", "X_l Mom. TWR pos 0.700", "X_l Mom. TWR pos 0.800", "X_l Mom. TWR pos 0.900", "X_tt Mom. TWR Top Constr."]
-        tower_chans_My = ["Y_tb Mom. TWR Bot. Constr.", "Y_l Mom. TWR pos 0.100", "Y_l Mom. TWR pos 0.200", "Y_l Mom. TWR pos 0.300", "Y_l Mom. TWR pos 0.400", "Y_l Mom. TWR pos 0.500", "Y_l Mom. TWR pos 0.600", "Y_l Mom. TWR pos 0.700", "Y_l Mom. TWR pos 0.800", "Y_l Mom. TWR pos 0.900", "Y_tt Mom. TWR Top Constr."]
-        tower_chans_Mz = ["Z_tb Mom. TWR Bot. Constr.", "Z_l Mom. TWR pos 0.100", "Z_l Mom. TWR pos 0.200", "Z_l Mom. TWR pos 0.300", "Z_l Mom. TWR pos 0.400", "Z_l Mom. TWR pos 0.500", "Z_l Mom. TWR pos 0.600", "Z_l Mom. TWR pos 0.700", "Z_l Mom. TWR pos 0.800", "Z_l Mom. TWR pos 0.900", "Z_tt Mom. TWR Top Constr."]
+        tower_chans_Fx = ["X_tb For. TWR Bot. Const.", "X_l For. TWR pos 0.100", "X_l For. TWR pos 0.200", "X_l For. TWR pos 0.300", "X_l For. TWR pos 0.400", "X_l For. TWR pos 0.500", "X_l For. TWR pos 0.600", "X_l For. TWR pos 0.700", "X_l For. TWR pos 0.800", "X_l For. TWR pos 0.900", "X_tt For. TWR Top Const."]
+        tower_chans_Fy = ["Y_tb For. TWR Bot. Const.", "Y_l For. TWR pos 0.100", "Y_l For. TWR pos 0.200", "Y_l For. TWR pos 0.300", "Y_l For. TWR pos 0.400", "Y_l For. TWR pos 0.500", "Y_l For. TWR pos 0.600", "Y_l For. TWR pos 0.700", "Y_l For. TWR pos 0.800", "Y_l For. TWR pos 0.900", "Y_tt For. TWR Top Const."]
+        tower_chans_Fz = ["Z_tb For. TWR Bot. Const.", "Z_l For. TWR pos 0.100", "Z_l For. TWR pos 0.200", "Z_l For. TWR pos 0.300", "Z_l For. TWR pos 0.400", "Z_l For. TWR pos 0.500", "Z_l For. TWR pos 0.600", "Z_l For. TWR pos 0.700", "Z_l For. TWR pos 0.800", "Z_l For. TWR pos 0.900", "Z_tt For. TWR Top Const."]
+        tower_chans_Mx = ["X_tb Mom. TWR Bot. Const.", "X_l Mom. TWR pos 0.100", "X_l Mom. TWR pos 0.200", "X_l Mom. TWR pos 0.300", "X_l Mom. TWR pos 0.400", "X_l Mom. TWR pos 0.500", "X_l Mom. TWR pos 0.600", "X_l Mom. TWR pos 0.700", "X_l Mom. TWR pos 0.800", "X_l Mom. TWR pos 0.900", "X_tt Mom. TWR Top Const."]
+        tower_chans_My = ["Y_tb Mom. TWR Bot. Const.", "Y_l Mom. TWR pos 0.100", "Y_l Mom. TWR pos 0.200", "Y_l Mom. TWR pos 0.300", "Y_l Mom. TWR pos 0.400", "Y_l Mom. TWR pos 0.500", "Y_l Mom. TWR pos 0.600", "Y_l Mom. TWR pos 0.700", "Y_l Mom. TWR pos 0.800", "Y_l Mom. TWR pos 0.900", "Y_tt Mom. TWR Top Const."]
+        tower_chans_Mz = ["Z_tb Mom. TWR Bot. Const.", "Z_l Mom. TWR pos 0.100", "Z_l Mom. TWR pos 0.200", "Z_l Mom. TWR pos 0.300", "Z_l Mom. TWR pos 0.400", "Z_l Mom. TWR pos 0.500", "Z_l Mom. TWR pos 0.600", "Z_l Mom. TWR pos 0.700", "Z_l Mom. TWR pos 0.800", "Z_l Mom. TWR pos 0.900", "Z_tt Mom. TWR Top Const."]
 
-        fatb_max_chan   = "Y_tb Mom. TWR Bot. Constr."
+        fatb_max_chan   = "Y_tb Mom. TWR Bot. Const."
 
         # Get the maximum fore-aft moment at tower base, 
         # We use OF channel naming convention from here on out to be able to use the standard constraint convetnions
         outputs["max_TwrBsMyt"] = np.max(sum_stats[fatb_max_chan]['max'])
-        outputs["max_XtbMom"] = np.max(sum_stats["X_tb Mom. TWR Bot. Constr."]['max'])
-        outputs["max_YtbMom"] = np.max(sum_stats["Y_tb Mom. TWR Bot. Constr."]['max'])
-        outputs["max_ZtbMom"] = np.max(sum_stats["Z_tb Mom. TWR Bot. Constr."]['max'])
+        outputs["max_XtbMom"] = np.max(sum_stats["X_tb Mom. TWR Bot. Const."]['max'])
+        outputs["max_YtbMom"] = np.max(sum_stats["Y_tb Mom. TWR Bot. Const."]['max'])
+        outputs["max_ZtbMom"] = np.max(sum_stats["Z_tb Mom. TWR Bot. Const."]['max'])
         outputs["max_TwrBsMyt_ratio"] = np.max(sum_stats[fatb_max_chan]['max'])/self.options['opt_options']['constraints']['control']['Max_TwrBsMyt']['max']
         # Return forces and moments along tower height at instance of largest fore-aft tower base moment
         Fx = [extreme_table[fatb_max_chan][np.argmax(sum_stats[fatb_max_chan]['max'])][var] for var in tower_chans_Fx]

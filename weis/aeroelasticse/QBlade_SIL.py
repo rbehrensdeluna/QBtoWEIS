@@ -35,6 +35,7 @@ def qblade_sil(QBlade_dll, QBLADE_runDirectory, sim, channels, store_qprs, out_f
 
     QBLIB = QBladeLibrary(QBlade_dll)
 
+    success = False
     for attempt in range(max_retries):
         if QBLIB.createInstance(cl_device, cl_group_size):
             success = True

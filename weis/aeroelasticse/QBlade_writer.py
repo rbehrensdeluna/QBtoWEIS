@@ -1260,8 +1260,11 @@ class InputWriter_QBlade(object):
             f.write(f"{str(self.qb_vt['QSim']['WAVESTRETCHING']):<{object_length}}{'WAVESTRETCHING':<{keyword_length}} - the type of wavestretching, 0 = vertical, 1 = wheeler, 2 = extrapolation, 3 = none\n")
             #TODO: get stiffness and shaer from windIO definition instead hard coded
             f.write(f"{str(self.qb_vt['QSim']['SEABEDSTIFF']):<{object_length}}{'SEABEDSTIFF':<{keyword_length}} - the vertical seabed stiffness [N/m^3]\n")
-            f.write(f"{str(self.qb_vt['QSim']['SEABEDDAMP']):<{object_length}}{'SEABEDDAMP':<{keyword_length}} - a damping factor for the vertical seabed stiffness evaluation, between 0 and 1 [-]\n")
-            f.write(f"{str(self.qb_vt['QSim']['SEABEDSHEAR']):<{object_length}}{'SEABEDSHEAR':<{keyword_length}} - a factor for the evaluation of shear forces (friction), between 0 and 1 [-]\n")
+            f.write(f"{str(self.qb_vt['QSim']['SEABEDDAMP']):<{object_length}}{'SEABEDDAMP':<{keyword_length}} - a linear damping coefficient for the vertical seabed contact [N*s/m^3]; applied proportional to vertical penetration velocity\n")
+            f.write(f"{str(self.qb_vt['QSim']['SEABEDFRICTAXIAL']):<{object_length}}{'SEABEDFRICTAXIAL':<{keyword_length}} - seabed axial kinematic friction coefficient (mu_k_a) [-]\n")
+            f.write(f"{str(self.qb_vt['QSim']['SEABEDFRICTTRANS']):<{object_length}}{'SEABEDFRICTTRANS':<{keyword_length}} - seabed transverse kinematic friction coefficient (mu_k_t) [-]\n")
+            f.write(f"{str(self.qb_vt['QSim']['SEABEDFRICTSCALE']):<{object_length}}{'SEABEDFRICTSCALE':<{keyword_length}} - static/dynamic friction scale [-]; mu_s = mu_k * scale\n")
+            f.write(f"{str(self.qb_vt['QSim']['SEABEDFRICTVEL']):<{object_length}}{'SEABEDFRICTVEL':<{keyword_length}} - seabed friction break velocity v_c [m/s]; threshold for kinetic sliding\n")
             f.write(f"{str(self.qb_vt['QSim']['SURF_CURR_U']):<{object_length}}{'SURF_CURR_U':<{keyword_length}} - near surface current velocity [m/s]\n")
             f.write(f"{str(self.qb_vt['QSim']['SURF_CURR_DIR']):<{object_length}}{'SURF_CURR_DIR':<{keyword_length}} - near surface current direction [deg]\n")
             f.write(f"{str(self.qb_vt['QSim']['SURF_CURR_DEPTH']):<{object_length}}{'SURF_CURR_DEPTH':<{keyword_length}} - near surface current depth [m]\n")
