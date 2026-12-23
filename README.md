@@ -154,6 +154,83 @@ conda activate qbweis-env
 
 ---
 
+### **Optional: Coupling with SONATA (Linux / macOS / WSL2 only)**
+
+[SONATA](https://github.com/ptrbortolotti/SONATA) computes the fully populated 6x6 stiffness and mass matrices of the blade cross sections, using [ANBA4](https://github.com/ANBA4/anba4) as the cross-sectional solver. QBtoWEIS passes these matrices to QBlade. SONATA is only needed if you set `SONATA: flag: True` in the modeling options.
+
+Install QBtoWEIS first, then add SONATA to the same environment:
+
+1. Install the additional dependencies:
+
+   ```bash
+   conda activate qbweis-env
+   conda install -c conda-forge python=3.12 fenics=2019.1.0 mshr pythonocc-core=7.8.1.1 pint intervaltree palettable pyyaml
+   pip install shapely triangle
+   ```
+
+   If this changes the Python version of the environment, run `pip install -e .` in the `QBtoWEIS` directory again.
+
+2. Install ANBA4 and SONATA next to the `QBtoWEIS` directory. Please use the commits given here: newer SONATA versions expect windIO 2 input and are not compatible with the coupling yet.
+
+   ```bash
+   cd <directory>            # the directory that contains QBtoWEIS
+   git clone https://github.com/ANBA4/anba4.git
+   cd anba4
+   git checkout 85f673f
+   pip install -e .
+   cd ..
+
+   git clone https://github.com/ptrbortolotti/SONATA.git
+   cd SONATA
+   git checkout 9f037d7
+   pip install -e .
+   ```
+
+3. Allow SONATA to receive the blade directly from QBtoWEIS. In `SONATA/SONATA/classBlade.py`, find `__init__()` of the `Blade` class and add this branch directly after the `if 'filename' in kwargs:` block:
+
+   ```python
+        elif 'weis_dict' in kwargs:
+            yml = kwargs.get('weis_dict')
+            self.yml = yml
+
+            airfoils = [Airfoil(af) for af in yml.get('airfoils')]
+            self.materials = read_materials(yml.get('materials'))
+
+            self.read_yaml(yml.get('components').get('blade'), airfoils, **kwargs)
+   ```
+
+4. Check the installation. This command must finish without an error:
+
+   ```bash
+   python -c "from weis.gebt.sonata_wrapper import SONATA_WEIS"
+   ```
+
+5. Run an example :
+
+   ```bash
+   cd <directory>/QBtoWEIS/qb_examples/06_sonata
+   python weis_driver_iea15mw.py
+   ```
+
+To use SONATA in your own study, add the following to the modeling options:
+
+```yaml
+QBlade:
+    Blade:
+        BEAMTYPE: 2             # Timoshenko beam with fully populated matrices
+
+SONATA:
+    flag: True
+    radial_stations: [0., 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.]
+    mesh_resolution: 400        # number of points along the cross section profile
+```
+
+The cross sections are written to `QBtoWEIS/sonata_temp/<QB_run_mod>_BeamDyn_Blade.dat`, from where QBtoWEIS reads them to set up the QBlade blade model. All SONATA options are listed in `weis/inputs/modeling_schema.yaml`.
+
+> *Note:* Updating an existing environment with the installer script (`conda env update --prune`) can remove the SONATA dependencies. In that case, repeat step 1.
+
+---
+
 ### **Troubleshooting**
 
 If you experience issues creating the Conda environment (especially under WSL2), try increasing your memory allocation:
