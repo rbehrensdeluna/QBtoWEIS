@@ -1,0 +1,133 @@
+General:
+    verbosity: False  # When set to True, the code prints to screen many infos
+
+    qblade_configuration:
+        flag: True
+        # Linux
+        # path2qb_dll: # enter path to "libQBladeCE_2.1.0.so.1.0.0" here, e.g. <.../QBladeCE_2.1.0/libQBladeCE_2.1.0.so.1.0.0>
+        # Windows
+        # path2qb_dll: C:\Users\JohnDoe\QBladeCE_2.1.0\QBladeCE_2.1.0.dll
+        QB_run_mod: windcrete
+        out_file_format: 2              # 1 = ASCII (.out), 2 = Binary (.outb), default setting is 2 and does not specifically need to be set
+        delete_out_files: True          # .out/.outb files are deleted after processing if True, default setting is True and does not specifically need to be set
+        model_only: False
+        number_of_workers: 6            # one worker per load case below; reduce on machines with fewer cores
+        store_qprs: False
+
+WISDEM:
+    RotorSE:
+        flag: True
+        n_pitch_perf_surfaces: 10
+        n_tsr_perf_surfaces: 10
+        spar_cap_ss: spar_cap_ss
+        spar_cap_ps: spar_cap_ps
+        te_ss: te_reinforcement_ss
+        te_ps: te_reinforcement_ps
+    TowerSE:
+        flag: True
+    DriveSE:
+        flag: True
+    FloatingSE:
+        flag: True
+
+QBlade: # Options for WEIS fidelity level, nonlinear time domain with QBlade
+    flag: True
+    simulation:
+        Simulate: True
+        DLCGenerator: True
+        wave_flag: True
+        TIMESTEP: 0.05
+        ISOFFSHORE: 1
+        PRESCRIBETYPE: 0
+    Aero:
+        ROTORTYPE: HAWT         # only option for now
+    Main:
+        GLBGEOEPS: 0.2
+        DRTRDOF: False
+    Tower:
+        USECRITDAMP: True
+        CRITDAMP: 1.0           # [%] damping ratio of the first tower mode
+        STIFFTUNER: 1.0
+        MASSTUNER: 1.0
+        DISC: 10
+        RGBCOLOR: [176, 173, 165]
+    Blade:
+        beamdyn_file: IEA-15-240-RWT_WindCrete_BeamDyn_Blade.dat   # 6x6 blade structure computed once with SONATA (see 06_sonata)
+        BEAMTYPE: 2             # 0 = euler beam, 1 = timoshenko beam, 2 = timoshenko fully populated matrix
+        USECRITDAMP: True
+        CRITDAMP: 4.5           # [%] damping ratio of the first flapwise mode
+        STIFFTUNER: 1.0
+        MASSTUNER: 1.0
+        DISC: 20
+    Turbine:
+        CONTROLLERTYPE: 1
+        CONTROLLERFILE: 'libdiscon_ROSCO-2.9.0' # must be set for CONTROLLERTYPE: 1, Rosco 2.9.0 or higher
+        DISCTYPE: 2             # (0=from blade table; 1=linear; 2=cosine)
+        NUMPANELS: 20
+        WAKETYPE: 1
+        BEMSPEEDUP: 30
+        DYNSTALLTYPE: 1
+    QBladeOcean:
+        USEADVANCEDBUOYANCY: True
+        ADVANCEDBUOYANCY: 50.0
+        IsBuoy: 1                           # to calculate the buoyancy based on submerged volume
+        override_morison_coefficients: True # use the morison coefficients defined in this file like "HydroCdN" etc.
+        POTFLOW: False                      # strip theory only
+        HydroCdN: 0.7
+        HydroCaN: 1.0
+        HydroCpN: 1.0
+        HydroCdA: 0.2
+        HydroCaA: 1.0
+        HydroCpA: 1.0
+        MCFC: 1                             # MacCamy-Fuchs correction to account for diffraction without potential flow
+        MooElmDsc: 20
+        # Yaw stiffness [Nm/rad] and damping [Nms/rad] of the delta bridles, which the three equivalent lines do not have
+        SUB_HYDROSTIFFNESS6: [0.0, 0.0, 0.0, 0.0, 0.0, 4.542e+8]
+        SUB_HYDRODAMPING6: [0.0, 0.0, 0.0, 0.0, 0.0, 4.307e+8]
+        RGBCOLOR: [176, 173, 165]
+
+ROSCO:
+    flag: True
+    LoggingLevel: 0
+    Fl_Mode: 2              # floating feedback, Kp_float is tuned by ROSCO
+    ptfm_freq: 0.146        # [rad/s] platform pitch frequency
+    U_pc: [12.0, 16.0, 22.0]
+    omega_pc: [0.2, 0.2, 0.2]
+    zeta_pc: [1.0, 1.0, 1.0]
+
+DLC_driver:
+    metocean_conditions:    # West of Barra (Scotland)
+        wind_speed: [5., 7., 9., 11., 13., 15., 17., 19., 21., 23., 25.]
+        wave_height_NSS: [1.59, 1.80, 2.07, 2.40, 2.79, 3.24, 3.76, 4.35, 5.00, 5.73, 6.53]
+        wave_period_NSS: [9.79, 9.99, 10.25, 10.54, 10.88, 11.25, 11.66, 12.12, 12.61, 13.14, 13.70]
+        wave_height_SSS: [8.47, 9.18, 9.70, 9.97, 10.06, 10.13, 10.35, 10.80, 11.49, 12.36, 13.34]
+        wave_period_SSS: [15.05, 15.54, 15.89, 16.08, 16.14, 16.18, 16.33, 16.64, 17.10, 17.69, 18.36]
+        wave_height1: 11.93
+        wave_period1: 15.95
+        wave_height50: 16.42
+        wave_period50: 18.68
+    DLCs:
+        - DLC: "1.2"    # power production, normal sea state: fatigue loads
+          wind_speed: [8.0, 12.0, 18.0]
+          n_seeds: 1
+          analysis_time: 120.
+          transient_time: 60.
+          turbulent_wind: &turbulent_wind
+              HubHt: 135.0
+              RefHt: 135.0
+              GridHeight: 266.0
+              GridWidth: 266.0
+              Clockwise: True
+              PLExp: 0.11
+        - DLC: "1.6"    # power production, severe sea state: ultimate loads
+          wind_speed: [12.0]
+          n_seeds: 1
+          analysis_time: 120.
+          transient_time: 60.
+          turbulent_wind: *turbulent_wind
+        - DLC: "6.1"    # parked, 50-year wind and sea state: ultimate loads
+          yaw_misalign: [-8.0, 8.0]
+          n_seeds: 1
+          analysis_time: 120.
+          transient_time: 60.
+          turbulent_wind: *turbulent_wind

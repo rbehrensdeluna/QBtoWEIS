@@ -1,0 +1,52 @@
+general:
+    folder_output: outputs/opt
+    fname_output: windcrete
+
+design_variables:
+  floating:
+    joints:
+      flag: True
+      z_coordinate:
+          - names: [fairlead1, fairlead2, fairlead3]
+            lower_bound: -95.0
+            upper_bound: -65.0
+  mooring:
+    line_length:
+      flag: True
+      lower_bound: 604.0
+      upper_bound: 612.3
+    line_diameter:
+      flag: True
+      lower_bound: 0.11
+      upper_bound: 0.17
+
+merit_figure_user:
+  name: floatingse.mooring_mass
+  ref: 1.0e6                # [kg] scales the objective to about 1, like the constraints
+
+constraints:
+  qblade_failed: 
+    flag: True              # Constrain design to one where QBlade simulations don't fail
+  floating:
+    Max_Offset:
+      flag: True
+      max: 20.0             # [m]
+    max_MoorTen_ratio:
+      flag: True
+      max: 0.7407           # Maximum line tension / breaking load <= 1 / 1.35
+    variable_ballast_capacity:
+      flag: True            # Water ballast between zero and the volume of its compartment
+    metacentric_height:
+      flag: True
+
+driver:
+  optimization:
+    flag: True
+    tol: 1.e-3            # Optimality tolerance
+    max_iter: 5           # Maximum number of iterations, only enough to show the workflow
+    solver: LN_COBYLA     # Optimization solver. Other options are 'SLSQP' - 'CONMIN'
+    
+recorder:
+    flag: True              # Flag to activate OpenMDAO recorder
+    file_name: log_opt.sql  # Name of OpenMDAO recorder
+    includes: ['floatingse.mooring_mass', 'floatingse.variable_ballast_mass', 'aeroelastic_qblade.Max_Offset', 'aeroelastic_qblade.Max_PtfmPitch', 'aeroelastic_qblade.max_MoorTen', 'aeroelastic_qblade.max_MoorTen_ratio', 'aeroelastic_qblade.DEL_MoorTen_ratio', 'aeroelastic_qblade.DEL_TwrBsMyt']
